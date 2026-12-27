@@ -1,0 +1,71 @@
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
+from threading import Barrier, BrokenBarrierError
+
+from django.core.management.base import BaseCommand
+from django.db import connection
+
+from accounts.models import Account
+from accounts.services import withdraw
+
+INITIAL = Decimal("100")
+AMOUNTS = {"A": Decimal("80"), "B": Decimal("50")}
+WORKERS = len(AMOUNTS)
+
+
+class Command(BaseCommand):
+    help = "Lanza dos retiros a la vez (A de $80 y B de $50) sobre una cuenta con $100"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--runs", type=int, default=1, help="cuántas veces repetir la carrera")
+        parser.add_argument(
+            "--no-barrier",
+            action="store_true",
+            help="no forzar la carrera: que los threads se crucen solos, o no",
+        )
+
+    def handle(self, *args, runs, no_barrier, **options):
+        lost_runs = 0
+        for _ in range(runs):
+            results, balance = self.race(force=not no_barrier)
+            # Lo que debería quedar según los retiros que dijeron "salió bien"
+            expected = INITIAL - sum(AMOUNTS[name] for name, ok in results.items() if ok)
+            lost_runs += balance != expected
+            if runs == 1:
+                for name, ok in results.items():
+                    self.stdout.write(f"Retiro {name} (${AMOUNTS[name]}): {'OK' if ok else 'rechazado'}")
+                self.stdout.write(f"Saldo final:    ${balance}")
+                self.stdout.write(f"Saldo esperado: ${expected}")
+        self.stdout.write(f"Corridas con plata perdida: {lost_runs}/{runs}")
+
+    def race(self, force):
+        account = Account.objects.create(balance=INITIAL)
+        start = Barrier(WORKERS)
+        both_read = Barrier(WORKERS)
+
+        def after_read():
+            if not force:
+                return
+            try:
+                both_read.wait(timeout=2)
+            except BrokenBarrierError:
+                # El otro thread no llegó a leer (por ejemplo, está esperando un lock): sigo.
+                pass
+
+        def worker(amount):
+            # Cada thread tiene su propia conexión a Postgres, como dos requests distintas.
+            try:
+                connection.ensure_connection()
+                start.wait(timeout=10)
+                return withdraw(account.pk, amount, after_read)
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(WORKERS) as pool:
+            futures = {name: pool.submit(worker, amount) for name, amount in AMOUNTS.items()}
+            results = {name: f.result() for name, f in futures.items()}
+
+        account.refresh_from_db()
+        balance = account.balance
+        account.delete()
+        return results, balance
