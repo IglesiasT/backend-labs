@@ -25,7 +25,10 @@ env.read_env(os.path.join(BASE_DIR, '.env'))
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-oi6g+2glh*=8(@_8jq2ul(z2db$tg822-fqcoe%@rhjuvonpr0'
+SECRET_KEY = env("SECRET_KEY", default="solo-para-desarrollo-local")
+
+# Secreto compartido con el proveedor para firmar los webhooks
+WEBHOOK_SECRET = env("WEBHOOK_SECRET", default="secreto-de-desarrollo")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -85,7 +88,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'labs_idempotency',
         'USER': env('DB_USER', default='postgres'),
-        'PASSWORD': env('DB_PASSWORD', default='pg_root'),
+        'PASSWORD': env('DB_PASSWORD'),
         'HOST': env('DB_HOST', default='localhost'),
         'PORT': env('DB_PORT', default='5432'),
     }

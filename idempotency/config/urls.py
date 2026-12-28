@@ -17,6 +17,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from payments.views import create_payment, create_payment_naive
+from webhook.views import payment_webhook
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('pagos', create_payment),
+    path('pagos-ingenuo', create_payment_naive),
+    path('webhooks/pago', payment_webhook),
 ]

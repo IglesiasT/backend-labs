@@ -10,8 +10,8 @@ Abrir 2 `psql`, hacer `BEGIN; INSERT ...` con la misma key en ambos sin commitea
 
 ```sql
 BEGIN;
-INSERT INTO public.payments_payment (idempotency_key, amount, status, created_at)
-VALUES ('11111111-1111-1111-1111-111111111111', 100, 'paid', now());
+INSERT INTO public.payments_payment (client_id, idempotency_key, amount, status, created_at)
+VALUES ('demo', '11111111-1111-1111-1111-111111111111', 100, 'paid', now());
 -- sin COMMIT
 ```
 
@@ -19,8 +19,8 @@ VALUES ('11111111-1111-1111-1111-111111111111', 100, 'paid', now());
 
 ```sql
 BEGIN;
-INSERT INTO public.payments_payment (idempotency_key, amount, status, created_at)
-VALUES ('11111111-1111-1111-1111-111111111111', 100, 'paid', now());
+INSERT INTO public.payments_payment (client_id, idempotency_key, amount, status, created_at)
+VALUES ('demo', '11111111-1111-1111-1111-111111111111', 100, 'paid', now());
 -- se queda colgada esperando a que la sesión 1 haga COMMIT o ROLLBACK
 COMMIT;
 ```

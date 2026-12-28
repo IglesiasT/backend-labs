@@ -18,10 +18,10 @@ Un webhook es una llamada HTTP que un sistema externo te hace a vos cuando pasa 
 
 1. Simular el handler lento: agregar temporalmente `time.sleep(3)` en `apply_payment_update` (`webhook/services.py`).
 2. Levantar el server: `python manage.py runserver`.
-3. Mandar el mismo evento desde 2 terminales, la segunda antes de que pasen los 3 s:
+3. Mandar el mismo evento desde 2 terminales, la segunda antes de que pasen los 3 s. El comando arma el JSON y lo firma, como haría el proveedor:
 
 ```powershell
-curl.exe -X POST http://localhost:8000/webhooks/pago -H "Content-Type: application/json" -d '{\"event_id\": \"evt_123\", \"payment_id\": 42, \"status\": \"approved\"}'
+python manage.py send_webhook --event evt_123 --payment 42
 ```
 
 **Resultado:** la primera responde `200 {"detail": "ok"}` y la segunda `409 {"detail": "in progress"}`. Si mandás el evento otra vez después, responde `200` con la respuesta guardada y no vuelve a ejecutar `apply_payment_update` (el `print` sale una sola vez).
