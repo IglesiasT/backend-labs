@@ -210,12 +210,6 @@ Cada uno hace una parte: `select_for_update()` toma el lock y `atomic()` define 
 
 El cálculo con el saldo viejo puede ocurrir, pero nunca llega a la base: el chequeo de `version` y la escritura van en el mismo `UPDATE`, sin hueco en el medio.
 
-### Que la prueba pase no demuestra que el código esté bien
-
-Mi primera versión optimista hacía `account.save()` después del `update()`. Ese `save()` escribe todas las columnas sin mirar la versión, y volvía a dejar `version` en 1. Si B leyó antes y guarda después de ese `save()`, su `WHERE version = 1` encuentra la fila y pisa a A.
-
-`race` no lo detectó en 600 corridas, porque ese orden es poco probable. En concurrencia hay que razonar los órdenes posibles, no solo correr la prueba.
-
 ### Reintentar en el optimista: con tope
 
 Cada reintento es la operación completa: releer, volver a chequear el saldo y hacer el `UPDATE`. Reintentar solo el `UPDATE` guardaría un saldo calculado con datos viejos.
